@@ -162,6 +162,11 @@ npm.cmd run preview # sirve la versión compilada para revisarla
 
 ## Modo Supabase (opcional): datos compartidos en la nube
 
+Estado de la conexión: proyecto de Supabase `nexo-ci` con la integración
+de GitHub habilitada (repositorio `drvicare-crypto/nexo-crm`, rama de
+producción `main`, directorio de trabajo `.`); cada cambio en `main`
+despliega sus migraciones a Supabase.
+
 Por defecto la app usa LocalStorage (cada navegador con su copia). Si se
 definen las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, los
 datos se guardan en **Supabase** y son los mismos para todas las visitas
