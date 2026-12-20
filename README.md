@@ -1,0 +1,207 @@
+# Nexo CRM — Primera versión (modo demostración local)
+
+## ¿Qué es este proyecto?
+
+Nexo CRM es una aplicación web tipo CRM (Customer Relationship Management,
+en español: gestión de relaciones con clientes) construida desde cero.
+
+Su propósito es ayudar a una empresa a **centralizar** en un solo lugar:
+
+- La información de sus clientes y prospectos (**contactos**).
+- Las **conversaciones** que mantiene con ellos por distintos canales.
+- Las **oportunidades comerciales** (ventas en curso) y su etapa.
+- **Indicadores básicos** del estado del negocio (panel general).
+
+Esta primera versión es **100 % local y simulada**: no se conecta a WhatsApp,
+Instagram, Facebook, Telegram, correo real, n8n, inteligencia artificial ni a
+ninguna base de datos externa. Todos los datos se guardan en el navegador.
+
+> La insignia **“● Modo demostración local”** aparece de forma permanente en
+> el encabezado para recordarlo.
+
+---
+
+## ¿Qué problema resuelve?
+
+Sin un CRM, la información de clientes queda repartida entre teléfonos,
+libretas, correos y memoria de cada vendedor: se pierden seguimientos, nadie
+sabe quién respondió un mensaje o en qué etapa está una venta.
+
+Nexo CRM, aun en su versión local, ya permite ver todo junto, dar seguimiento
+a conversaciones y mover oportunidades comerciales entre etapas, con
+indicadores que se actualizan solos a partir de los datos reales guardados.
+
+---
+
+## Tecnologías utilizadas
+
+| Tecnología | Para qué se usa aquí |
+| --- | --- |
+| **React 19** | Construir la interfaz por componentes |
+| **TypeScript** | Validar la forma de los datos (modelos con tipos) |
+| **Vite 8** | Ejecutar y compilar la aplicación rápidamente |
+| **CSS** (sin librerías externas) | Diseño sobrio azul oscuro + acento, adaptable a móvil y escritorio |
+| **LocalStorage** | Guardar los datos en el navegador entre visitas |
+
+No se instalaron librerías adicionales: solo lo indispensable.
+
+---
+
+## Cómo está organizado
+
+```
+nexo-crm/
+├── index.html                  ← Página principal (título en español)
+├── package.json                ← Dependencias y comandos del proyecto
+└── src/
+    ├── main.tsx                ← Punto de entrada (monta la app)
+    ├── App.tsx                 ← Orquesta los módulos y los mensajes "toast"
+    ├── styles.css              ← Todos los estilos visuales
+    ├── types/
+    │   └── models.ts           ← Modelos: Contact, Conversation, Message, Opportunity
+    ├── data/
+    │   └── seed.ts             ← Datos ficticios iniciales (12 / 10 / 8)
+    ├── services/
+    │   ├── storage.ts          ← Persistencia en LocalStorage (con respaldo ante errores)
+    │   ├── validation.ts       ← Reglas de validación (campos obligatorios, correo duplicado…)
+    │   └── statistics.ts       ← Cálculo de indicadores del panel (sin números inventados)
+    ├── hooks/
+    │   └── useCrmData.ts       ← Lógica del negocio: crear, editar, responder, mover…
+    ├── utils/
+    │   └── format.ts           ← Formato de fechas y pesos mexicanos, generar ids
+    └── components/
+        ├── Layout.tsx          ← Menú lateral + encabezado + insignia de demostración
+        ├── Dashboard.tsx       ← Módulo 1: Panel general
+        ├── Contacts.tsx        ← Módulo 2: Gestión de contactos
+        ├── Conversations.tsx   ← Módulo 3: Bandeja de conversaciones (3 columnas)
+        ├── Pipeline.tsx        ← Módulo 4: Tablero de oportunidades por etapa
+        ├── Badges.tsx          ← Etiquetas de estado / prioridad / canal
+        └── Toast.tsx           ← Mensajes temporales de éxito o error
+```
+
+**Idea importante:** la interfaz (componentes) nunca habla directamente con
+`localStorage`. Pasa por el servicio `storage.ts`. En una etapa futura se
+puede sustituir ese servicio por una base de datos real sin reescribir las
+pantallas.
+
+### Relaciones entre datos
+
+- Un **contacto** puede tener varias **conversaciones** y varias **oportunidades**
+  (se enlazan con `contactId`).
+- Una **conversación** tiene varios **mensajes** (enviados por el contacto o por “tú”).
+- Ninguna entidad copia los datos de otra: todo se enlaza por identificador único.
+
+---
+
+## Cómo iniciar la aplicación
+
+### Requisitos
+
+- **Node.js LTS** instalado (verifica con `node -v` y `npm -v`).
+  - Nota para esta máquina (Windows / PowerShell): tras instalar Node.js con
+    winget, PowerShell puede bloquear `npm.ps1`. En ese caso usa **`npm.cmd`**
+    en lugar de `npm` (ejemplo: `npm.cmd run dev`). No requiere permisos de
+    administrador.
+
+### Comandos exactos
+
+Desde la carpeta del proyecto (`nexo-crm`), en PowerShell:
+
+```powershell
+npm.cmd install     # solo la primera vez: descarga las dependencias
+npm.cmd run dev     # inicia la aplicación en modo desarrollo
+```
+
+Luego abre en tu navegador:
+
+```
+http://localhost:5173/
+```
+
+> Si la terminal muestra otra dirección (por ejemplo el puerto 5173 ocupado),
+> usa la dirección exacta que imprima Vite.
+
+### Otros comandos útiles
+
+```powershell
+npm.cmd run build   # compila la versión final (verifica que no haya errores)
+npm.cmd run lint    # revisa el código en busca de problemas comunes
+npm.cmd run preview # sirve la versión compilada para revisarla
+```
+
+---
+
+## Cómo conservar y consultar la información
+
+- Todo se guarda automáticamente en el **LocalStorage** del navegador, en la
+  clave `nexo-crm-data-v1`, cada vez que creas, editas, respondes o mueves
+  algo. Al recargar o cerrar y volver a abrir, tus cambios siguen ahí.
+- Los **datos de demostración** (12 contactos, 10 conversaciones y 8
+  oportunidades ficticias) se cargan **solo la primera vez**. Nunca reemplazan
+  tus registros.
+- Si leer los datos guardados fallara, la app **no los borra**: guarda una
+  copia de respaldo en la clave `nexo-crm-data-v1-respaldo-error` y muestra un
+  aviso en pantalla.
+- Para volver a empezar de cero: borra los datos del sitio en tu navegador
+  (o ejecuta `localStorage.removeItem('nexo-crm-data-v1')` en la consola del
+  navegador) y recarga; se sembrarán nuevamente los datos de ejemplo.
+- Los datos son **por navegador y por equipo**: no se comparten con otras
+  personas ni se sincronizan en la nube.
+
+---
+
+## Cómo comprobar que funciona
+
+1. **Panel general:** deben verse 6 indicadores calculados desde los datos
+   (con los datos iniciales: 12 contactos, 4 conversaciones abiertas, 3
+   pendientes, 3 resueltas, 6 oportunidades activas y $303,500 MXN).
+2. **Contactos:** crea uno nuevo (prueba también un correo ya existente: debe
+   mostrar el error de duplicado) y edita un campo, por ejemplo el teléfono.
+3. **Conversaciones:** abre una conversación, escribe una respuesta y pulsa
+   “Guardar respuesta simulada”. Debe aparecer en el historial con su fecha y
+   hora. Cambia también el estado y la prioridad.
+4. **Nueva conversación:** créala asociada a un contacto existente.
+5. **Pipeline:** crea una oportunidad y muévela de etapa con su selector
+   (p. ej. de “Nuevo prospecto” a “Ganado”).
+6. **Panel general:** los indicadores deben haber cambiado solos.
+7. **Persistencia:** recarga la página (F5) y verifica que todo sigue igual.
+
+---
+
+## Limitaciones de esta versión
+
+- Los canales (WhatsApp, Instagram, Facebook, Telegram, correo) son
+  **simulados**: ningún mensaje sale del navegador.
+- No hay usuarios ni contraseñas, pagos, conexión con n8n, agentes de IA ni
+  base de datos compartida.
+- Los datos viven solo en este navegador: si cambias de navegador o de
+  computadora, empiezas de nuevo con los datos de ejemplo.
+- No hay eliminación de registros (a propósito, en esta fase de aprendizaje
+  se prefirió conservar todo; se puede evaluar después).
+
+---
+
+## Qué se agregará posteriormente (etapas futuras)
+
+- Base de datos real y usuarios con acceso (autenticación).
+- Integración real de mensajería (WhatsApp, Telegram, Instagram, Facebook) y
+  correo.
+- Automatizaciones con **n8n** y, más adelante, agentes de inteligencia
+  artificial.
+- Mejoras del pipeline (arrastrar tarjetas, historial de cambios) y reportes.
+- Publicación en internet (despliegue) cuando el programa lo indique.
+
+Hoy **no** existe ningún botón que pretenda conectarse a esos servicios: lo
+que se ve es exactamente lo que la aplicación hace.
+
+---
+
+## Verificaciones realizadas al entregar esta versión
+
+- `npm run build` ✅ compilación sin errores.
+- `npm run lint` ✅ sin advertencias.
+- Prueba en navegador real (automatizada): navegación por los 4 módulos,
+  alta y edición de contacto, bloqueo de correo duplicado, respuesta simulada
+  guardada, conversación nueva, oportunidad creada y movida a “Ganado”,
+  indicadores del panel actualizados y persistencia tras recargar ✅.
+  Los datos de prueba usados en esa verificación se limpiaron después.
