@@ -132,3 +132,10 @@ create policy "demo insercion" on public.opportunities
 drop policy if exists "demo actualizacion" on public.opportunities;
 create policy "demo actualizacion" on public.opportunities
   for update to anon, authenticated using (true) with check (true);
+
+-- ---------- Permisos de tabla para la clave pública (demo) ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.contacts to anon, authenticated;
+grant select, insert, update on public.conversations to anon, authenticated;
+grant select, insert, update on public.messages to anon, authenticated;
+grant select, insert, update on public.opportunities to anon, authenticated;
