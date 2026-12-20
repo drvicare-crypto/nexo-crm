@@ -1,0 +1,134 @@
+-- ============================================================
+-- Nexo CRM — Base de datos relacional en Supabase
+-- Migración creada con Supabase CLI:
+--   supabase migration new tablas_crm
+-- Aplicar en la nube (con el proyecto enlazado):
+--   supabase migration up --remote
+-- o bien ejecutar este mismo SQL en el SQL Editor de Supabase.
+--
+-- Tablas:
+--   contacts        → clientes y prospectos
+--   conversations   → conversaciones (pertenecen a un contacto)
+--   messages        → mensajes de cada conversación
+--   opportunities   → oportunidades comerciales (de un contacto)
+--
+-- SEGURIDAD (fase demo): las políticas RLS permiten lectura y
+-- escritura anónima SOLO sobre estas tablas de demostración, porque
+-- la aplicación aún no tiene usuarios registrados. No usar con
+-- datos reales de clientes. La clave service_role/secreta jamás
+-- debe llegar al navegador; la app usa solo la clave pública.
+-- ============================================================
+
+-- ---------- Contactos ----------
+create table if not exists public.contacts (
+  id text primary key,
+  full_name text not null,
+  email text not null,
+  phone text not null default '',
+  company text not null,
+  origin text not null check (origin in (
+    'WhatsApp', 'Instagram', 'Facebook', 'Telegram',
+    'Correo electrónico', 'Referido', 'Sitio web'
+  )),
+  tags text[] not null default '{}',
+  notes text not null default '',
+  created_at timestamptz not null
+);
+
+-- Sin correos duplicados sin importar mayúsculas/minúsculas
+create unique index if not exists contacts_email_lower_idx
+  on public.contacts (lower(email));
+
+-- ---------- Conversaciones ----------
+create table if not exists public.conversations (
+  id text primary key,
+  contact_id text not null references public.contacts (id) on delete cascade,
+  channel text not null check (channel in (
+    'WhatsApp', 'Instagram', 'Facebook', 'Telegram', 'Correo electrónico'
+  )),
+  status text not null check (status in ('abierta', 'pendiente', 'resuelta')),
+  priority text not null check (priority in ('baja', 'media', 'alta')),
+  tags text[] not null default '{}',
+  last_message_at timestamptz not null
+);
+
+create index if not exists conversations_contact_idx
+  on public.conversations (contact_id);
+create index if not exists conversations_last_message_idx
+  on public.conversations (last_message_at desc);
+
+-- ---------- Mensajes ----------
+create table if not exists public.messages (
+  id text primary key,
+  conversation_id text not null references public.conversations (id) on delete cascade,
+  sender text not null check (sender in ('contact', 'agent')),
+  body text not null,
+  created_at timestamptz not null
+);
+
+create index if not exists messages_conversation_created_idx
+  on public.messages (conversation_id, created_at);
+
+-- ---------- Oportunidades comerciales ----------
+create table if not exists public.opportunities (
+  id text primary key,
+  name text not null,
+  contact_id text not null references public.contacts (id) on delete cascade,
+  value double precision not null check (value >= 0),
+  stage text not null check (stage in (
+    'nuevo', 'contactado', 'negociacion', 'ganado', 'perdido'
+  )),
+  notes text not null default '',
+  created_at timestamptz not null
+);
+
+create index if not exists opportunities_contact_idx
+  on public.opportunities (contact_id);
+create index if not exists opportunities_stage_idx
+  on public.opportunities (stage);
+
+-- ---------- Seguridad por fila (RLS) — políticas de demostración ----------
+alter table public.contacts enable row level security;
+alter table public.conversations enable row level security;
+alter table public.messages enable row level security;
+alter table public.opportunities enable row level security;
+
+drop policy if exists "demo lectura" on public.contacts;
+create policy "demo lectura" on public.contacts
+  for select to anon, authenticated using (true);
+drop policy if exists "demo insercion" on public.contacts;
+create policy "demo insercion" on public.contacts
+  for insert to anon, authenticated with check (true);
+drop policy if exists "demo actualizacion" on public.contacts;
+create policy "demo actualizacion" on public.contacts
+  for update to anon, authenticated using (true) with check (true);
+
+drop policy if exists "demo lectura" on public.conversations;
+create policy "demo lectura" on public.conversations
+  for select to anon, authenticated using (true);
+drop policy if exists "demo insercion" on public.conversations;
+create policy "demo insercion" on public.conversations
+  for insert to anon, authenticated with check (true);
+drop policy if exists "demo actualizacion" on public.conversations;
+create policy "demo actualizacion" on public.conversations
+  for update to anon, authenticated using (true) with check (true);
+
+drop policy if exists "demo lectura" on public.messages;
+create policy "demo lectura" on public.messages
+  for select to anon, authenticated using (true);
+drop policy if exists "demo insercion" on public.messages;
+create policy "demo insercion" on public.messages
+  for insert to anon, authenticated with check (true);
+drop policy if exists "demo actualizacion" on public.messages;
+create policy "demo actualizacion" on public.messages
+  for update to anon, authenticated using (true) with check (true);
+
+drop policy if exists "demo lectura" on public.opportunities;
+create policy "demo lectura" on public.opportunities
+  for select to anon, authenticated using (true);
+drop policy if exists "demo insercion" on public.opportunities;
+create policy "demo insercion" on public.opportunities
+  for insert to anon, authenticated with check (true);
+drop policy if exists "demo actualizacion" on public.opportunities;
+create policy "demo actualizacion" on public.opportunities
+  for update to anon, authenticated using (true) with check (true);

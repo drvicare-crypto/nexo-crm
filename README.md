@@ -168,18 +168,29 @@ datos se guardan en **Supabase** y son los mismos para todas las visitas
 (al recargar se ven los cambios de otras personas; no hay actualización en
 tiempo real todavía).
 
-Pasos: crear el proyecto en Supabase, ejecutar el script
-`supabase/schema.sql` en el SQL Editor (crea la tabla `crm_demo` con
-políticas RLS de demostración) y copiar la URL y la clave **pública**
-(anon/publishable) — ver `.env.example`. Nunca se usa la clave
-`service_role`/secreta en el navegador.
+La base de datos es **relacional**, con las tablas `contacts`,
+`conversations`, `messages` y `opportunities` (creadas por la migración
+`supabase/migrations/20261220171401_tablas_crm.sql`, generada con
+Supabase CLI; copia de referencia en `supabase/schema.sql`).
+
+Pasos con la terminal (requieren tu cuenta de Supabase):
+
+1. Crea el proyecto en https://supabase.com/dashboard (gratis) y espera a
+   que termine de aprovisionarse.
+2. Inicia sesión del CLI en TU terminal: `npx supabase login` (se abre el
+   navegador; pegas el token solo en tu terminal, nunca en un chat).
+3. Con el proyecto enlazado, aplica la migración:
+   `npx supabase migration up --remote` (o `npx supabase db query --remote -f supabase/schema.sql`).
+4. Copia la URL del proyecto y la clave **pública** (anon/publishable) en
+   `.env.local` — ver `.env.example`. Nunca se usa la clave
+   `service_role`/secreta en el navegador.
 
 - En local: valores en `.env.local` (ignorado por Git) y reiniciar `npm.cmd run dev`.
 - En el sitio publicado (GitHub Pages): mismos valores como variables del
   repositorio en GitHub → Settings → Secrets and variables → Actions →
   Variables; el despliegue automático las inyecta al compilar.
 
-> Nota de seguridad: en esta fase la tabla permite acceso anónimo porque la
+> Nota de seguridad: en esta fase las tablas permiten acceso anónimo porque la
 > app aún no tiene usuarios. Es para aprender/compartir la demo, no para
 > datos reales de clientes.
 
