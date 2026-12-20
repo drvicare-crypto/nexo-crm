@@ -22,8 +22,12 @@ ninguna base de datos externa. Todos los datos se guardan en el navegador.
 ---
 
 **Repositorio en GitHub:** https://github.com/drvicare-crypto/nexo-crm
-(el código está publicado; la aplicación se ejecuta localmente con
-`npm.cmd run dev`, como se explica más abajo).
+
+**Sitio en vivo (GitHub Pages):** https://drvicare-crypto.github.io/nexo-crm/
+— cualquier persona puede abrirlo en su navegador sin instalar nada; cada
+visita carga los datos de demostración y guarda sus cambios solo en su propio
+navegador. La aplicación también se puede ejecutar localmente con
+`npm.cmd run dev`, como se explica más abajo.
 
 ---
 
