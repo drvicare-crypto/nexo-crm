@@ -21,6 +21,12 @@ ninguna base de datos externa. Todos los datos se guardan en el navegador.
 
 ---
 
+**Repositorio en GitHub:** https://github.com/drvicare-crypto/nexo-crm
+(el código está publicado; la aplicación se ejecuta localmente con
+`npm.cmd run dev`, como se explica más abajo).
+
+---
+
 ## ¿Qué problema resuelve?
 
 Sin un CRM, la información de clientes queda repartida entre teléfonos,
