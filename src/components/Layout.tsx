@@ -19,6 +19,8 @@ const NAV_ITEMS: NavItem[] = [
 interface LayoutProps {
   view: View;
   onNavigate: (view: View) => void;
+  /** 'supabase' = datos compartidos en la nube · 'local' = solo este navegador */
+  storageMode: 'supabase' | 'local';
   storageError: string;
   onDismissStorageError: () => void;
   children: ReactNode;
@@ -27,6 +29,7 @@ interface LayoutProps {
 export default function Layout({
   view,
   onNavigate,
+  storageMode,
   storageError,
   onDismissStorageError,
   children,
@@ -65,7 +68,9 @@ export default function Layout({
         </nav>
 
         <p className="sidebar-note">
-          Datos guardados solo en este navegador (LocalStorage).
+          {storageMode === 'supabase'
+            ? 'Datos compartidos guardados en Supabase (nube). Los cambios se ven en todas las visitas al recargar.'
+            : 'Datos guardados solo en este navegador (LocalStorage).'}
         </p>
       </aside>
 
@@ -75,8 +80,17 @@ export default function Layout({
             <h1 className="topbar-title">{current?.label}</h1>
             <p className="topbar-subtitle">{current?.hint}</p>
           </div>
-          <span className="demo-badge" title="Esta versión no se conecta a servicios externos">
-            ● Modo demostración local
+          <span
+            className="demo-badge"
+            title={
+              storageMode === 'supabase'
+                ? 'Datos de demostración compartidos en Supabase'
+                : 'Esta versión no se conecta a servicios externos'
+            }
+          >
+            {storageMode === 'supabase'
+              ? '● Demo · datos en Supabase'
+              : '● Modo demostración local'}
           </span>
         </header>
 

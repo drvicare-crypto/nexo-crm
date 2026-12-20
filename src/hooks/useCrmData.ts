@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   LocalStorageCrmStorage,
   loadInitialData,
+  type CrmStorage,
 } from '../services/storage';
+import { SupabaseCrmStorage } from '../services/supabaseStorage';
 import {
   buildContact,
   buildOpportunity,
@@ -23,67 +25,95 @@ import type {
   Priority,
 } from '../types/models';
 
-// Una sola instancia para toda la app (el navegador tiene un solo LocalStorage).
-const storage = new LocalStorageCrmStorage();
+/**
+ * Selección del almacenamiento:
+ *  - Si existen VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (variables de
+ *    entorno, ver `.env.example`), los datos viven en Supabase y se comparten.
+ *  - Si no, se usa LocalStorage (cada navegador con su copia).
+ * Cambiar de modo no requiere tocar ningún componente.
+ */
+export type StorageMode = 'supabase' | 'local';
+
+function createStorage(): { storage: CrmStorage; mode: StorageMode } {
+  const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+  if (url && anonKey) {
+    return { storage: new SupabaseCrmStorage(url, anonKey), mode: 'supabase' };
+  }
+  return { storage: new LocalStorageCrmStorage(), mode: 'local' };
+}
+
+const selected = createStorage();
+const storage = selected.storage;
+const storageMode = selected.mode;
 
 /**
  * Lógica del negocio + estado global de la aplicación.
  *
- * Todos los módulos leen/escriben los datos a través de este hook.
- * Cada operación devuelve '' si salió bien, o un mensaje de error para
- * mostrarlo en la interfaz.
+ * La carga es ASÍNCRONA (Supabase responde por red), por eso `data` empieza
+ * en null y `ready` indica que ya se puede mostrar la interfaz.
  *
  * `commit` es el único camino para cambiar datos: actualiza el estado de
- * React y guarda al instante en LocalStorage. Así, nunca puede haber una
- * pantalla "actualizada pero no guardada".
+ * React y guarda en el almacenamiento elegido. Cada operación devuelve ''
+ * si salió bien, o un mensaje de error para mostrarlo en la interfaz.
  */
 export function useCrmData() {
-  const [data, setData] = useState<CrmData>(() => {
-    // `loadInitialData` usa los datos guardados si existen; solo siembra
-    // datos de demostración en la primera ejecución.
-    const { data: initial } = loadInitialData(storage);
-    return initial;
-  });
-  const [storageError, setStorageError] = useState<string>(() => {
-    // El error de lectura, si lo hubo, ya quedó registrado al cargar.
-    return storage.lastError;
-  });
+  const [data, setData] = useState<CrmData | null>(null);
+  const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    loadInitialData(storage).then(({ data: initial, loadError }) => {
+      if (!active) return;
+      setData(initial);
+      if (loadError !== '') setStorageError(loadError);
+      setReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function commit(next: CrmData) {
     setData(next);
-    const error = storage.save(next);
-    if (error !== '') setStorageError(error);
+    void storage.save(next).then((error) => {
+      if (error !== '') setStorageError(error);
+    });
   }
+
+  const loadingError = 'La aplicación todavía está cargando los datos…';
 
   // ---- Consultas derivadas (se calculan, no se almacenan) ----
   const contactById = useMemo(() => {
     const map = new Map<string, Contact>();
-    for (const c of data.contacts) map.set(c.id, c);
+    for (const c of data?.contacts ?? []) map.set(c.id, c);
     return map;
-  }, [data.contacts]);
+  }, [data]);
 
   const conversationsByContactId = useMemo(() => {
     const map = new Map<string, Conversation[]>();
-    for (const conv of data.conversations) {
+    for (const conv of data?.conversations ?? []) {
       const list = map.get(conv.contactId) ?? [];
       list.push(conv);
       map.set(conv.contactId, list);
     }
     return map;
-  }, [data.conversations]);
+  }, [data]);
 
   const opportunitiesByContactId = useMemo(() => {
     const map = new Map<string, Opportunity[]>();
-    for (const opp of data.opportunities) {
+    for (const opp of data?.opportunities ?? []) {
       const list = map.get(opp.contactId) ?? [];
       list.push(opp);
       map.set(opp.contactId, list);
     }
     return map;
-  }, [data.opportunities]);
+  }, [data]);
 
   // ---- Contactos ----
   function addContact(input: ContactInput): string {
+    if (data === null) return loadingError;
     const error = validateContact(input, data.contacts);
     if (error !== '') return error;
     const contact = buildContact(input, newId('contact'), new Date().toISOString());
@@ -92,6 +122,7 @@ export function useCrmData() {
   }
 
   function updateContact(id: string, input: ContactInput): string {
+    if (data === null) return loadingError;
     const error = validateContact(input, data.contacts, id);
     if (error !== '') return error;
     commit({
@@ -110,6 +141,7 @@ export function useCrmData() {
     priority: Priority;
     firstMessage: string;
   }): string {
+    if (data === null) return loadingError;
     if (!input.contactId) return 'Selecciona un contacto para la conversación.';
     if (input.firstMessage.trim().length < 2) {
       return 'Escribe el primer mensaje de la conversación.';
@@ -137,6 +169,7 @@ export function useCrmData() {
   }
 
   function replyToConversation(conversationId: string, body: string): string {
+    if (data === null) return loadingError;
     if (body.trim().length < 1) return 'Escribe una respuesta antes de enviar.';
     const now = new Date().toISOString();
     commit({
@@ -160,6 +193,7 @@ export function useCrmData() {
   }
 
   function changeConversationStatus(id: string, status: ConversationStatus) {
+    if (data === null) return;
     commit({
       ...data,
       conversations: data.conversations.map((c) =>
@@ -169,6 +203,7 @@ export function useCrmData() {
   }
 
   function changeConversationPriority(id: string, priority: Priority) {
+    if (data === null) return;
     commit({
       ...data,
       conversations: data.conversations.map((c) =>
@@ -179,6 +214,7 @@ export function useCrmData() {
 
   // ---- Oportunidades ----
   function addOpportunity(input: OpportunityInput): string {
+    if (data === null) return loadingError;
     const error = validateOpportunity(input);
     if (error !== '') return error;
     const opportunity = buildOpportunity(input, newId('opportunity'), 'nuevo', new Date().toISOString());
@@ -187,6 +223,7 @@ export function useCrmData() {
   }
 
   function updateOpportunity(id: string, input: OpportunityInput): string {
+    if (data === null) return loadingError;
     const error = validateOpportunity(input);
     if (error !== '') return error;
     commit({
@@ -201,6 +238,7 @@ export function useCrmData() {
   }
 
   function changeOpportunityStage(id: string, stage: OpportunityStage) {
+    if (data === null) return;
     commit({
       ...data,
       opportunities: data.opportunities.map((o) =>
@@ -211,6 +249,8 @@ export function useCrmData() {
 
   return {
     data,
+    ready,
+    storageMode,
     storageError,
     setStorageError,
     contactById,

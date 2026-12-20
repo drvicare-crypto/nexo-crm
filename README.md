@@ -160,6 +160,31 @@ npm.cmd run preview # sirve la versión compilada para revisarla
 
 ---
 
+## Modo Supabase (opcional): datos compartidos en la nube
+
+Por defecto la app usa LocalStorage (cada navegador con su copia). Si se
+definen las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, los
+datos se guardan en **Supabase** y son los mismos para todas las visitas
+(al recargar se ven los cambios de otras personas; no hay actualización en
+tiempo real todavía).
+
+Pasos: crear el proyecto en Supabase, ejecutar el script
+`supabase/schema.sql` en el SQL Editor (crea la tabla `crm_demo` con
+políticas RLS de demostración) y copiar la URL y la clave **pública**
+(anon/publishable) — ver `.env.example`. Nunca se usa la clave
+`service_role`/secreta en el navegador.
+
+- En local: valores en `.env.local` (ignorado por Git) y reiniciar `npm.cmd run dev`.
+- En el sitio publicado (GitHub Pages): mismos valores como variables del
+  repositorio en GitHub → Settings → Secrets and variables → Actions →
+  Variables; el despliegue automático las inyecta al compilar.
+
+> Nota de seguridad: en esta fase la tabla permite acceso anónimo porque la
+> app aún no tiene usuarios. Es para aprender/compartir la demo, no para
+> datos reales de clientes.
+
+---
+
 ## Cómo comprobar que funciona
 
 1. **Panel general:** deben verse 6 indicadores calculados desde los datos

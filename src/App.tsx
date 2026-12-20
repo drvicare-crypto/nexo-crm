@@ -34,17 +34,34 @@ export default function App() {
     setView('conversaciones');
   }
 
+  const data = crm.data;
+
+  // Mientras llegan los datos (LocalStorage o Supabase), no se muestra
+  // ninguna pantalla con información incompleta.
+  if (!crm.ready || data === null) {
+    return (
+      <div className="loading-screen">
+        <div className="loading-card">
+          <div className="brand-mark" aria-hidden="true">N</div>
+          <h1>Nexo CRM</h1>
+          <p>Cargando datos…</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <Layout
         view={view}
         onNavigate={setView}
+        storageMode={crm.storageMode}
         storageError={crm.storageError}
         onDismissStorageError={() => crm.setStorageError('')}
       >
         {view === 'panel' && (
           <Dashboard
-            data={crm.data}
+            data={data}
             contactById={crm.contactById}
             onOpenConversation={openConversation}
             onGoPipeline={() => setView('pipeline')}
@@ -53,7 +70,7 @@ export default function App() {
 
         {view === 'contactos' && (
           <Contacts
-            contacts={crm.data.contacts}
+            contacts={data.contacts}
             conversationsByContactId={crm.conversationsByContactId}
             opportunitiesByContactId={crm.opportunitiesByContactId}
             onAdd={crm.addContact}
@@ -66,8 +83,8 @@ export default function App() {
 
         {view === 'conversaciones' && (
           <Conversations
-            conversations={crm.data.conversations}
-            contacts={crm.data.contacts}
+            conversations={data.conversations}
+            contacts={data.contacts}
             contactById={crm.contactById}
             selectedId={selectedConversationId}
             onSelect={setSelectedConversationId}
@@ -81,8 +98,8 @@ export default function App() {
 
         {view === 'pipeline' && (
           <Pipeline
-            opportunities={crm.data.opportunities}
-            contacts={crm.data.contacts}
+            opportunities={data.opportunities}
+            contacts={data.contacts}
             contactById={crm.contactById}
             onCreate={crm.addOpportunity}
             onUpdate={crm.updateOpportunity}

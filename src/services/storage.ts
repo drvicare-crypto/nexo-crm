@@ -4,23 +4,33 @@ import type { CrmData } from '../types/models';
 /**
  * Servicio de almacenamiento (persistencia).
  *
- * La interfaz usa este servicio y NO habla directamente con localStorage.
- * Así, en una etapa futura se puede crear otro servicio que guarde en una
- * base de datos real (p. ej. Supabase) sin reescribir la interfaz.
+ * La interfaz usa este servicio y NO habla directamente con la fuente de
+ * datos. Existen (o pueden existir) dos implementaciones con la misma
+ * interfaz:
+ *
+ *  - LocalStorageCrmStorage  → datos solo en este navegador (respaldo/demo).
+ *  - SupabaseCrmStorage      → datos compartidos en la nube (supabaseStorage.ts).
+ *
+ * La interfaz es ASÍNCRONA porque Supabase responde por red; LocalStorage
+ * simplemente envuelve sus llamadas síncronas en promesas.
  */
 
 export interface CrmStorage {
-  /** Devuelve los datos guardados, NULL si es la primera ejecución. Si hay error de lectura, `loadError` > '' y tampoco devuelve datos (para no borrar lo guardado). */
-  load(): CrmData | null;
+  /**
+   * Datos guardados, o NULL si es la primera ejecución (todavía no hay nada).
+   * Si la lectura FALLA, debe lanzar un error (no devolver null), para que
+   * nunca se sobreescriba información real por accidente.
+   */
+  load(): Promise<CrmData | null>;
   /** Guarda los datos. Devuelve '' si todo salió bien, o un mensaje de error. */
-  save(data: CrmData): string;
+  save(data: CrmData): Promise<string>;
   lastError: string;
 }
 
 const STORAGE_KEY = 'nexo-crm-data-v1';
 const BACKUP_KEY = 'nexo-crm-data-v1-respaldo-error';
 
-function isCrmData(value: unknown): value is CrmData {
+export function isCrmData(value: unknown): value is CrmData {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
   return (
@@ -33,7 +43,7 @@ function isCrmData(value: unknown): value is CrmData {
 export class LocalStorageCrmStorage implements CrmStorage {
   lastError = '';
 
-  load(): CrmData | null {
+  async load(): Promise<CrmData | null> {
     this.lastError = '';
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -58,11 +68,12 @@ export class LocalStorageCrmStorage implements CrmStorage {
         error instanceof Error
           ? `No se pudieron leer los datos guardados: ${error.message}`
           : 'No se pudieron leer los datos guardados.';
+      // En local: tras respaldar, se devuelve null y se siembra de nuevo.
       return null;
     }
   }
 
-  save(data: CrmData): string {
+  async save(data: CrmData): Promise<string> {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       return '';
@@ -74,20 +85,36 @@ export class LocalStorageCrmStorage implements CrmStorage {
   }
 }
 
+let initialPromise: Promise<{ data: CrmData; loadError: string }> | null = null;
+
 /**
- * Carga inicial: si ya existen datos del usuario, se usan tal cual.
- * Solo en la primera ejecución se crean los datos de demostración.
- * Devuelve también un error de lectura si ocurrió (para avisar en pantalla).
+ * Carga inicial única para toda la app:
+ *  - Si ya existen datos (locales o en Supabase), se usan tal cual.
+ *  - Solo en la primera ejecución se crean los datos de demostración.
+ *  - Si la lectura falla, se devuelve la semilla SOLO en memoria (sin
+ *    guardarla, para no pisar datos reales) junto con el error para avisar.
+ * El resultado se cachea: no se repite la carga aunque React monte dos veces.
  */
-export function loadInitialData(storage: CrmStorage): {
-  data: CrmData;
-  loadError: string;
-} {
-  const saved = storage.load();
-  if (saved !== null) return { data: saved, loadError: storage.lastError };
-  const seed = createSeedData();
-  // persistenceError no se muestra si solo falló el respaldo del seed:
-  // se avisa únicamente si hubo un error de lectura previo.
-  storage.save(seed);
-  return { data: seed, loadError: storage.lastError };
+export function loadInitialData(
+  storage: CrmStorage,
+): Promise<{ data: CrmData; loadError: string }> {
+  initialPromise ??= (async () => {
+    try {
+      const saved = await storage.load();
+      if (saved !== null) return { data: saved, loadError: storage.lastError };
+
+      const seed = createSeedData();
+      const saveError = await storage.save(seed);
+      return { data: seed, loadError: storage.lastError || saveError };
+    } catch (error) {
+      return {
+        data: createSeedData(),
+        loadError:
+          error instanceof Error
+            ? `No se pudieron leer los datos guardados: ${error.message}`
+            : 'No se pudieron leer los datos guardados.',
+      };
+    }
+  })();
+  return initialPromise;
 }

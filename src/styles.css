@@ -35,6 +35,14 @@ body {
 h1, h2, h3, p { margin-top: 0; }
 button, input, select, textarea { font: inherit; }
 
+/* ---------- Pantalla de carga inicial ---------- */
+.loading-screen {
+  min-height: 100vh; display: grid; place-items: center; background: var(--bg);
+}
+.loading-card { text-align: center; color: var(--text-muted); }
+.loading-card .brand-mark { margin: 0 auto 14px; }
+.loading-card h1 { color: var(--navy-800); margin-bottom: 4px; }
+
 /* ---------- Estructura general ---------- */
 .app-shell {
   display: grid;
