@@ -165,7 +165,10 @@ npm.cmd run preview # sirve la versión compilada para revisarla
 Estado de la conexión: proyecto de Supabase `nexo-ci` con la integración
 de GitHub habilitada (repositorio `drvicare-crypto/nexo-crm`, rama de
 producción `main`, directorio de trabajo `.`); cada cambio en `main`
-despliega sus migraciones a Supabase.
+despliega sus migraciones a Supabase. La aplicación ya está conectada:
+en local mediante `.env.local` y en el sitio publicado mediante variables
+del repositorio; un cambio hecho en un origen se refleja en el otro al
+recargar (verificado).
 
 Por defecto la app usa LocalStorage (cada navegador con su copia). Si se
 definen las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, los
