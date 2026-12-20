@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 
-export type View = 'panel' | 'contactos' | 'conversaciones' | 'pipeline';
+export type View =
+  | 'panel'
+  | 'contactos'
+  | 'conversaciones'
+  | 'pipeline'
+  | 'integraciones'
+  | 'asistente';
 
 interface NavItem {
   id: View;
@@ -14,6 +20,8 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'contactos', icon: '☺', label: 'Contactos', hint: 'Clientes y prospectos' },
   { id: 'conversaciones', icon: '✉', label: 'Conversaciones', hint: 'Bandeja de entrada' },
   { id: 'pipeline', icon: '▤', label: 'Pipeline comercial', hint: 'Oportunidades por etapa' },
+  { id: 'integraciones', icon: '◈', label: 'Integraciones', hint: 'Canales, n8n, MCP y API' },
+  { id: 'asistente', icon: '✦', label: 'Asistente IA', hint: 'Solo responde con datos del CRM' },
 ];
 
 interface LayoutProps {

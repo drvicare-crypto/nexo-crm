@@ -1,0 +1,51 @@
+# Blueprint de Render — crea el servicio desde render.com con esta carpeta.
+# Las variables marcadas sync:false se piden una sola vez en el panel de
+# Render y quedan como secretos del servicio (nunca en Git).
+services:
+  - type: web
+    name: nexo-crm-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CRM_API_KEYS
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: META_ACCESS_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: INSTAGRAM_USER_ID
+        sync: false
+      - key: FACEBOOK_PAGE_ID
+        sync: false
+      - key: N8N_WEBHOOK_URL
+        sync: false
+      - key: N8N_WEBHOOK_SECRET
+        sync: false
+      - key: AI_PROVIDER
+        value: openai
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: META_AI_API_KEY
+        sync: false
+      - key: META_AI_BASE_URL
+        sync: false
+      - key: META_AI_MODEL
+        sync: false

@@ -1,0 +1,66 @@
+{
+  "name": "Nexo CRM — Ejemplo: mensaje externo a CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ejemplo-whatsapp",
+        "responseMode": "responseNode"
+      },
+      "id": "nexo-webhook-in",
+      "name": "Webhook entrante (ejemplo)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://TU-SERVIDOR.onrender.com/webhooks/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-nexo-secret", "value": "TU_SECRETO_COMPARTIDO" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={\n  channel: $json.channel || 'WhatsApp',\n  externalId: $json.externalId,\n  name: $json.name,\n  phone: $json.phone,\n  text: $json.text\n}",
+        "options": { "timeout": 10000 }
+      },
+      "id": "nexo-http-crm",
+      "name": "Enviar al CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0]
+    },
+    {
+      "parameters": {},
+      "id": "nexo-respond",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [520, 0]
+    }
+  ],
+  "connections": {
+    "Webhook entrante (ejemplo)": {
+      "main": [
+        [
+          { "node": "Enviar al CRM", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Enviar al CRM": {
+      "main": [
+        [
+          { "node": "Responder", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

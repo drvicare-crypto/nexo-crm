@@ -139,3 +139,53 @@ grant select, insert, update on public.contacts to anon, authenticated;
 grant select, insert, update on public.conversations to anon, authenticated;
 grant select, insert, update on public.messages to anon, authenticated;
 grant select, insert, update on public.opportunities to anon, authenticated;
+
+-- ============================================================
+-- Integraciones (migración 20261220181453_integraciones_canales.sql)
+-- Canal Web + channel_identities + ai_chat_logs (solo servidor).
+-- Ver el archivo de migración para el detalle completo.
+-- ============================================================
+do $$
+declare
+  con_name text;
+begin
+  select c.conname into con_name
+  from pg_constraint c
+  join pg_class t on t.oid = c.conrelid
+  where t.relname = 'conversations' and c.contype = 'c'
+    and pg_get_constraintdef(c.oid) ilike '%channel%';
+  if con_name is not null then
+    execute format('alter table public.conversations drop constraint %I', con_name);
+  end if;
+  alter table public.conversations
+    add constraint conversations_channel_check check (channel in (
+      'WhatsApp', 'Instagram', 'Facebook', 'Telegram', 'Correo electrónico', 'Web'
+    ));
+end $$;
+
+create table if not exists public.channel_identities (
+  id uuid primary key default gen_random_uuid(),
+  channel text not null check (channel in (
+    'WhatsApp', 'Instagram', 'Facebook', 'Telegram', 'Correo electrónico', 'Web'
+  )),
+  external_id text not null,
+  contact_id text not null references public.contacts (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (channel, external_id)
+);
+create index if not exists channel_identities_contact_idx
+  on public.channel_identities (contact_id);
+alter table public.channel_identities enable row level security;
+grant all on public.channel_identities to service_role;
+
+create table if not exists public.ai_chat_logs (
+  id uuid primary key default gen_random_uuid(),
+  provider text not null,
+  model text not null default '',
+  question text not null,
+  answer text not null,
+  contact_id text references public.contacts (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.ai_chat_logs enable row level security;
+grant all on public.ai_chat_logs to service_role;

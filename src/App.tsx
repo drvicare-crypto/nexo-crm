@@ -4,6 +4,8 @@ import Dashboard from './components/Dashboard';
 import Contacts from './components/Contacts';
 import Conversations from './components/Conversations';
 import Pipeline from './components/Pipeline';
+import Integrations from './components/Integrations';
+import AiAssistant from './components/AiAssistant';
 import Toast, { type ToastData } from './components/Toast';
 import { useCrmData } from './hooks/useCrmData';
 
@@ -95,6 +97,10 @@ export default function App() {
             onToast={showToast}
           />
         )}
+
+        {view === 'integraciones' && <Integrations onToast={showToast} />}
+
+        {view === 'asistente' && <AiAssistant contacts={data.contacts} />}
 
         {view === 'pipeline' && (
           <Pipeline

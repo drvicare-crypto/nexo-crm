@@ -7,13 +7,19 @@
  * del contacto se busca ese id en la lista de contactos.
  */
 
-/** Canales simulados de conversación (sin conexión real en esta fase). */
+/**
+ * Canales de conversación.
+ * WhatsApp/Instagram/Facebook/Telegram/Correo se alimentan de los
+ * webhooks del servidor (server/); "Web" es el widget de la página.
+ * En la interfaz cada conversación guardada puede venir de cualquiera.
+ */
 export type Channel =
   | 'WhatsApp'
   | 'Instagram'
   | 'Facebook'
   | 'Telegram'
-  | 'Correo electrónico';
+  | 'Correo electrónico'
+  | 'Web';
 
 export const CHANNELS: Channel[] = [
   'WhatsApp',
@@ -21,13 +27,25 @@ export const CHANNELS: Channel[] = [
   'Facebook',
   'Telegram',
   'Correo electrónico',
+  'Web',
 ];
 
 /** Origen por el que llegó un contacto al CRM. */
-export type ContactOrigin = Channel | 'Referido' | 'Sitio web';
+export type ContactOrigin =
+  | 'WhatsApp'
+  | 'Instagram'
+  | 'Facebook'
+  | 'Telegram'
+  | 'Correo electrónico'
+  | 'Referido'
+  | 'Sitio web';
 
 export const CONTACT_ORIGINS: ContactOrigin[] = [
-  ...CHANNELS,
+  'WhatsApp',
+  'Instagram',
+  'Facebook',
+  'Telegram',
+  'Correo electrónico',
   'Referido',
   'Sitio web',
 ];

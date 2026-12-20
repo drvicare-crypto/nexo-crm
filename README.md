@@ -12,21 +12,27 @@ Su propósito es ayudar a una empresa a **centralizar** en un solo lugar:
 - Las **oportunidades comerciales** (ventas en curso) y su etapa.
 - **Indicadores básicos** del estado del negocio (panel general).
 
-Esta primera versión es **100 % local y simulada**: no se conecta a WhatsApp,
-Instagram, Facebook, Telegram, correo real, n8n, inteligencia artificial ni a
-ninguna base de datos externa. Todos los datos se guardan en el navegador.
+Los datos viven en **Supabase** (proyecto `nexo-ci`, tablas relacionales
+contactos/conversaciones/mensajes/oportunidades) cuando están configuradas
+las variables de entorno; sin ellas, la app usa LocalStorage como respaldo.
+El encabezado muestra siempre el modo activo (“Demo · datos en Supabase” o
+“Modo demostración local”).
 
-> La insignia **“● Modo demostración local”** aparece de forma permanente en
-> el encabezado para recordarlo.
+Los canales (WhatsApp, Instagram, Facebook, Telegram, web, n8n) y la IA
+los implementa el **servidor** de la carpeta `server/` (webhooks firmados,
+API REST con permisos, MCP y asistente que solo responde con datos del
+CRM). En el sitio estático publicado esos canales siguen simulados hasta
+desplegar el servidor y poner tus credenciales — el panel
+**Integraciones** muestra el estado real de cada uno, sin botones falsos.
 
 ---
 
 **Repositorio en GitHub:** https://github.com/drvicare-crypto/nexo-crm
 
 **Sitio en vivo (GitHub Pages):** https://drvicare-crypto.github.io/nexo-crm/
-— cualquier persona puede abrirlo en su navegador sin instalar nada; cada
-visita carga los datos de demostración y guarda sus cambios solo en su propio
-navegador. La aplicación también se puede ejecutar localmente con
+— cualquier persona puede abrirlo en su navegador sin instalar nada; los
+datos se comparten desde Supabase (los cambios de una visita los ven las
+demás al recargar). La aplicación también se puede ejecutar localmente con
 `npm.cmd run dev`, como se explica más abajo.
 
 ---
@@ -224,12 +230,16 @@ Pasos con la terminal (requieren tu cuenta de Supabase):
 
 ## Limitaciones de esta versión
 
-- Los canales (WhatsApp, Instagram, Facebook, Telegram, correo) son
-  **simulados**: ningún mensaje sale del navegador.
-- No hay usuarios ni contraseñas, pagos, conexión con n8n, agentes de IA ni
-  base de datos compartida.
-- Los datos viven solo en este navegador: si cambias de navegador o de
-  computadora, empiezas de nuevo con los datos de ejemplo.
+- En el sitio publicado (estático), los canales siguen **simulados**:
+  ningún mensaje sale al exterior desde el navegador. Los webhooks y
+  envíos reales viven en `server/` y se activan desplegando ese servidor
+  (HTTPS pública) con tus credenciales de cada plataforma.
+- No hay usuarios ni contraseñas ni pagos; las tablas tienen políticas
+  RLS de demostración (acceso anónimo de lectura/escritura solo a las
+  tablas del CRM). No usar con datos reales de clientes todavía.
+- Sin variables de Supabase, los datos son locales por navegador; con
+  ellas, son compartidos en la nube (sin actualización en tiempo real:
+  se ven al recargar).
 - No hay eliminación de registros (a propósito, en esta fase de aprendizaje
   se prefirió conservar todo; se puede evaluar después).
 
@@ -237,16 +247,15 @@ Pasos con la terminal (requieren tu cuenta de Supabase):
 
 ## Qué se agregará posteriormente (etapas futuras)
 
-- Base de datos real y usuarios con acceso (autenticación).
-- Integración real de mensajería (WhatsApp, Telegram, Instagram, Facebook) y
-  correo.
-- Automatizaciones con **n8n** y, más adelante, agentes de inteligencia
-  artificial.
+- Desplegar `server/` en un servicio con HTTPS (Render/Fly/VPS) y poner
+  las credenciales reales de Telegram, Meta y un proveedor de IA.
+- Usuarios con acceso (autenticación) y permisos por usuario en la API.
+- Envío de correo por SMTP y recepción con un proveedor de correo.
+- Actualización en tiempo real (Supabase Realtime) y adjuntos.
 - Mejoras del pipeline (arrastrar tarjetas, historial de cambios) y reportes.
-- Publicación en internet (despliegue) cuando el programa lo indique.
 
-Hoy **no** existe ningún botón que pretenda conectarse a esos servicios: lo
-que se ve es exactamente lo que la aplicación hace.
+Hoy **no** existe ningún botón que pretenda conectarse a esos servicios sin
+tenerlos configurados: cada panel muestra su estado real y qué falta.
 
 ---
 
@@ -259,3 +268,11 @@ que se ve es exactamente lo que la aplicación hace.
   guardada, conversación nueva, oportunidad creada y movida a “Ganado”,
   indicadores del panel actualizados y persistencia tras recargar ✅.
   Los datos de prueba usados en esa verificación se limpiaron después.
+- **Supabase real:** cambio en local visible en el sitio publicado tras
+  recargar (y reversión verificada) ✅.
+- **Servidor (`server/`):** compilación ✅; API con claves por permiso
+  (401 sin clave, 403 solo-lectura, 503 honesto sin Supabase/IA) ✅;
+  lectura real contra Supabase (estadísticas) ✅; normalización de
+  Telegram/WhatsApp/Messenger ✅; handshake MCP con 11 herramientas ✅.
+  Pendiente de credenciales tuyas: envío real por cada canal y
+  respuestas de IA de proveedores (sin claves devuelve 503).
